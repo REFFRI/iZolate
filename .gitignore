@@ -1,0 +1,8 @@
+/portable/
+/src/bin/
+/src/obj/
+/src/Flags/
+/src/Launcher/bin/
+/core/build-*/
+.vs/
+*.user

@@ -1,0 +1,7 @@
+[
+  "adapter/platform.go",
+  "route/rule/rule_item_process_path.go",
+  "experimental/clashapi/connections.go",
+  "route/process_cache.go",
+  "route/izolate_windows.go"
+]

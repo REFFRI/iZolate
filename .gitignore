@@ -3,6 +3,10 @@
 /src/obj/
 /src/Flags/
 /src/Launcher/bin/
+/src/Native/bin/
 /core/build-*/
+*.dpapi
+*.pfx
+*.key
 .vs/
 *.user

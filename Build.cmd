@@ -13,5 +13,5 @@ copy /y src\Launcher\bin\iZolate.exe portable\iZolate.exe >nul || exit /b 1
 dotnet publish src\iZolate.csproj -c Release -r win-x64 --self-contained true -o portable\App -p:DebugType=None || exit /b 1
 copy /y src\Recovery.cmd portable\App\Recovery.cmd >nul
 copy /y docs\Guide.md portable\App\README.md >nul
-echo Copy the verified network components from the matching release into portable\App before first use.
+echo Finish packaging with tools\Prepare-Portable.ps1 as described in README.md.
 

@@ -177,7 +177,7 @@ static class Tests
         try
         {
             var app = new System.Windows.Application(); var board = new Board(true); board.Snapshot(); new Board(true).Snapshot(true);
-            Board.TestLiveTools(); CheckFamilies();
+            Board.TestLiveTools(); CheckFamilies(); ReleaseTests.Run();
             var batch = string.Join("\n", Enumerable.Range(1, 100).Select(i => "hy2://pass@server" + i + ".example.org:443#N" + i));
             var parsed = Profiles.ReadList(Convert.ToBase64String(Encoding.UTF8.GetBytes(batch + "\nbad://unsupported")));
             if (parsed.items.Count != 100 || parsed.rejected != 1) throw new Exception("batch");
@@ -216,7 +216,7 @@ static class Tests
             foreach (string bad in new[] { "1.2.3.4:1080", "https://example.org", "socks5://example.org:443" }) { try { Profiles.Parse(bad, "", true); throw new Exception("bad zapret accepted"); } catch (FormatException) { } }
             var bytes = Encoding.UTF8.GetBytes(data);
             if (!Vault.Transform(Vault.Transform(bytes, true), false).SequenceEqual(bytes)) throw new Exception("DPAPI");
-            File.WriteAllText("selftest.txt", "PASS · selected subscription refresh, re-link and stored URL, normalized version, auto choice, failover, traffic aggregation, local connections API, unmatched reject, process families, orphan and PID reuse, automatic windows and background rows, start with no assignments, PID-based shared WebView2, real child routing and independent override, live process diagnostics, IPv6 policy, new EXE hot routing with persistent TCP stream, preflight conflicts, Flowseal 2 profiles, TCP/UDP + hostname echo via gate + direct, live domain routing, lock override, HTTP .ru include/exclude + suffix boundaries, local HTTP 204 probe + TLS delay path and failure handling, hot swap + disabled gate, themes, groups, batch100, config, routing, HY1, HY2, VLESS, Trojan, SOCKS, validation, DPAPI, live selectors + locked direct rejection"); return 0;
+            File.WriteAllText("selftest.txt", "PASS · signed package, archive limits, rollback, migration 2.3.7, WFP counts, selected subscription refresh, re-link and stored URL, normalized version, auto choice, failover, traffic aggregation, local connections API, unmatched reject, process families, orphan and PID reuse, automatic windows and background rows, start with no assignments, PID-based shared WebView2, real child routing and independent override, live process diagnostics, IPv6 policy, new EXE hot routing with persistent TCP stream, preflight conflicts, Flowseal 2 profiles, TCP/UDP + hostname echo via gate + direct, live domain routing, lock override, HTTP .ru include/exclude + suffix boundaries, local HTTP 204 probe + TLS delay path and failure handling, hot swap + disabled gate, themes, groups, batch100, config, routing, HY1, HY2, VLESS, Trojan, SOCKS, validation, DPAPI, live selectors + locked direct rejection"); return 0;
         }
         catch (Exception e) { File.WriteAllText("selftest.txt", e.ToString()); return 1; }
     }

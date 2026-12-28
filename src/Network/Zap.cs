@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 // Only the preset basename persists. Never run a BAT, a saved executable or saved launch arguments.
-record ZapProfile(string Preset)
+sealed record ZapProfile(string Preset)
 {
     public const string Version = "2.0.0";
     static readonly string Root = Path.Combine(AppContext.BaseDirectory, "Flowseal");
@@ -19,7 +19,7 @@ record ZapProfile(string Preset)
         using var stream = typeof(ZapProfile).Assembly.GetManifestResourceStream("Flowseal.json")!;
         return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
     }
-    public static string[] Names => files.Keys.Where(x => x.EndsWith(".bat")).OrderBy(x => x != "general.bat").ThenBy(x => Regex.Replace(x, @"\d+", m => m.Value.PadLeft(4, '0'))).ToArray();
+    public static string[] Names => files.Keys.Where(x => x.EndsWith(".bat",StringComparison.Ordinal)).OrderBy(x => x != "general.bat").ThenBy(x => Regex.Replace(x, @"\d+", m => m.Value.PadLeft(4, '0'))).ToArray();
     public static string Label(string preset) => "Zapret 2 · " + Path.GetFileNameWithoutExtension(preset);
     public static Network Read(string name)
     {
@@ -49,8 +49,8 @@ record ZapProfile(string Preset)
            .Replace("%BIN%", @".\").Replace("%LISTS%", @"..\lists\").Replace("%LUA%", @"..\lua\")
            .Replace("%GameFilterTCP%", "12").Replace("%GameFilterUDP%", "12");
         var parts = Regex.Matches(args, @"(?:[^\s""]+|""[^""]*"")+").Select(m => m.Value.Replace("\"", "")).ToList();
-        if (parts.Count < 12 || parts.Any(x => x.Contains('%') || !x.StartsWith("--") || x.StartsWith("--wf-") && x != "--wf-tcp-empty=1" && !(x.StartsWith("--wf-tcp-out=") || x.StartsWith("--wf-udp-out="))) ||
-           !parts.Contains("--new") || !parts.Any(x => x.StartsWith("--lua-desync="))) throw new FormatException("Не удалось ограничить профиль Flowseal.");
+        if (parts.Count < 12 || parts.Any(x => x.Contains('%') || !x.StartsWith("--",StringComparison.Ordinal) || x.StartsWith("--wf-",StringComparison.Ordinal) && x != "--wf-tcp-empty=1" && !(x.StartsWith("--wf-tcp-out=",StringComparison.Ordinal) || x.StartsWith("--wf-udp-out=",StringComparison.Ordinal))) ||
+           !parts.Contains("--new") || !parts.Any(x => x.StartsWith("--lua-desync=",StringComparison.Ordinal))) throw new FormatException("Не удалось ограничить профиль Flowseal.");
         parts.Insert(0, "--wf-raw-filter=" + scope);
         return parts.ToArray();
     }
@@ -58,10 +58,10 @@ record ZapProfile(string Preset)
     {
         CheckFiles();
         if (Process.GetProcessesByName("winws").Length != 0 || Process.GetProcessesByName("winws2").Length != 0)
-            throw new Exception("Обнаружен отдельный Zapret. Останови его перед использованием изолированного профиля.");
+            throw new InvalidOperationException("Обнаружен отдельный Zapret. Останови его перед использованием изолированного профиля.");
         var psi = new ProcessStartInfo(Path.Combine(Root, "bin", "winws2.exe")) { WorkingDirectory = Path.Combine(Root, "bin"), UseShellExecute = false, CreateNoWindow = true };
         foreach (var arg in Arguments(scope)) psi.ArgumentList.Add(arg);
-        return Process.Start(psi) ?? throw new Exception("Не удалось запустить Zapret 2.");
+        return Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить Zapret 2.");
     }
 }
 
@@ -94,7 +94,7 @@ static partial class Engine
         Inspect().RequireClear();
         if (ZapActive)
         {
-            if (zapId != n.Id) throw new Exception("Сначала отсоедини все приложения от другого профиля Zapret 2.");
+            if (zapId != n.Id) throw new InvalidOperationException("Сначала отсоедини все приложения от другого профиля Zapret 2.");
             return;
         }
         if (zap != null) StopZap();
@@ -103,12 +103,12 @@ static partial class Engine
         {
             var scope = gate.Reserve();
             zap = n.Program.Launch(scope); zapId = n.Id;
-            if (!AssignProcessToJobObject(job, zap.Handle)) throw new Exception("Не удалось подключить управление Zapret 2.");
+            if (!AssignProcessToJobObject(job, zap.Handle)) throw new InvalidOperationException("Не удалось подключить управление Zapret 2.");
             var proc = zap;
             proc.Exited += (s, e) => { if (ReferenceEquals(proc, zap)) gate.Disable(); };
             proc.EnableRaisingEvents = true;
             await Task.Delay(900);
-            if (proc.HasExited) throw new Exception("Zapret 2 не запустился. Системный режим отключён.");
+            if (proc.HasExited) throw new InvalidOperationException("Zapret 2 не запустился. Системный режим отключён.");
             if (Running) gate.Enable(core!.Id);
         }
         catch { StopZap(); throw; }

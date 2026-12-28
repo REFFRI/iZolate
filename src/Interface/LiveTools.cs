@@ -113,12 +113,4 @@ public partial class Board
         catch{downRate.Text="↓  —"; upRate.Text="↑  —";now=null;}
         finally{polling=false;}
     }
-    internal static void TestLiveTools()
-    {
-        if(ReadStats("{\"downloadTotal\":55,\"uploadTotal\":7}")!=new Stats(55,7))throw new Exception("Traffic");
-        var ids=new[]{"a","b"}; var check=new Dictionary<string,int>{{"b",50},{"direct",1}};
-        if(Best("a",ids,check,1)!=null||Best("a",ids,check,2)!="b")throw new Exception("failover");
-        check["a"]=70;if(Best("a",ids,check,0)!=null)throw new Exception("hysteresis");
-        check["a"]=130;if(Best("a",ids,check,0)!="b")throw new Exception("auto");
-    }
 }

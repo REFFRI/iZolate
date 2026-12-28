@@ -43,7 +43,7 @@ public partial class Board
 
         var theme = new CheckBox { Content = "Чёрная тема OLED", IsChecked = plan.Dark, Margin = new Thickness(0, 8, 0, 14) };
         var animation = new CheckBox { Content = "Анимация проводов", IsChecked = plan.Animate, Margin = new Thickness(0, 0, 0, 14) };
-        var autoUpd = new CheckBox { Content = "Автообновление при запуске и в фоне", IsChecked = plan.AutoUpdate, Margin = new Thickness(0, 0, 0, 12) };
+        var autoUpd = new CheckBox { Content = "Проверять обновления при запуске и в фоне", IsChecked = plan.AutoUpdate, Margin = new Thickness(0, 0, 0, 12) };
         body.Children.Add(theme); body.Children.Add(animation);
         var strict = new CheckBox { Content = "Отклонять трафик TUN без правила", IsChecked = plan.RejectUnknown, IsEnabled = Edit(), Margin = new Thickness(0,0,0,2) };
         body.Children.Add(strict);

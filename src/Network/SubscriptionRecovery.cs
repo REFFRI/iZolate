@@ -66,9 +66,9 @@ public partial class Board
             test.Nets.Add(new Network("n"+test.Nets.Count,"sample","Hysteria 2","{}",SubId:key));
         var now=DateTime.UtcNow;
         var failed=new HashSet<string>{"n0","n1","n3","n4"};
-        if(FailedSubscriptions(test,new(),now).Count!=0 || FailedSubscriptions(test,failed,now).Single().Id!="one")throw new Exception("Subscription selection");
+        if(FailedSubscriptions(test,new(),now).Count!=0 || FailedSubscriptions(test,failed,now).Single().Id!="one")throw new InvalidOperationException("Subscription selection");
         attempted["one"]=now;
-        if(FailedSubscriptions(test,failed,now).Count!=0 || FailedSubscriptions(test,failed,now.AddMinutes(2)).Count!=1)throw new Exception("Retry interval");
+        if(FailedSubscriptions(test,failed,now).Count!=0 || FailedSubscriptions(test,failed,now.AddMinutes(2)).Count!=1)throw new InvalidOperationException("Retry interval");
         attempted.Clear();
     }
 }

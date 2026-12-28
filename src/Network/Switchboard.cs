@@ -111,7 +111,7 @@ sealed class Switchboard : IDisposable
     }
     public async Task Change(string path, string id)
     {
-        if(!slots.ContainsKey(path))
+        if(!slots.TryGetValue(path,out var slot))
         {
             var plan=runningPlan??throw new InvalidOperationException("Списки приложений ещё не готовы.");
             if(!Path.IsPathFullyQualified(path)||!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
@@ -132,7 +132,7 @@ sealed class Switchboard : IDisposable
         }
         string target = id == "" ? "direct" : id;
         using var body = new StringContent(new J { ["name"] = target }.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await client.PutAsync(slots[path], body);
+        using var response = await client.PutAsync(slot, body);
         response.EnsureSuccessStatusCode();
         if (await Current(path) != target) throw new IOException("Ядро не подтвердило маршрут.");
     }

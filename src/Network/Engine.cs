@@ -35,22 +35,22 @@ static partial class Engine
         using var p = Spawn("sing-box.exe", "check", "-c", "stdin");
         var err = p.StandardError.ReadToEndAsync(); p.BeginOutputReadLine();
         p.StandardInput.Write(config); p.StandardInput.Close();
-        if (!p.WaitForExit(12000)) { p.Kill(); throw new Exception("Превышено время проверки."); }
-        if (p.ExitCode != 0) throw new Exception(debug ? err.Result : "sing-box отклонил конфигурацию. Проверь параметры профиля.");
+        if (!p.WaitForExit(12000)) { p.Kill(); throw new InvalidOperationException("Превышено время проверки."); }
+        if (p.ExitCode != 0) throw new InvalidOperationException(debug ? err.Result : "sing-box отклонил конфигурацию. Проверь параметры профиля.");
     }
     public static void Guard(string mode, params string[] files)
     {
-        if (!Admin) throw new Exception("Запусти iZolate от имени администратора.");
+        if (!Admin) throw new InvalidOperationException("Запусти iZolate от имени администратора.");
         using var p = Spawn("Guard.exe", new[] { mode }.Concat(files).ToArray());
-        if (!p.WaitForExit(10000)) { p.Kill(); throw new Exception("Тайм-аут WFP. Проверь блокировки."); }
-        if (p.ExitCode != 0) throw new Exception("Не удалось обновить блокировки. " + p.StandardError.ReadToEnd());
+        if (!p.WaitForExit(10000)) { p.Kill(); throw new InvalidOperationException("Тайм-аут WFP. Проверь блокировки."); }
+        if (p.ExitCode != 0) throw new InvalidOperationException("Не удалось обновить блокировки. " + p.StandardError.ReadToEnd());
     }
     static bool Adapter() => NetworkInterface.GetAllNetworkInterfaces().Any(a => a.Name == "iZolate" && a.OperationalStatus == OperationalStatus.Up);
     public static async Task Start(Plan plan)
     {
-        if (!Admin) throw new Exception("Закрой iZolate и запусти от имени администратора.");
-        if (Adapter()) throw new Exception("Адаптер iZolate уже занят.");
-        foreach (var path in plan.Routes.Keys) if (!File.Exists(path)) throw new Exception("Обнови путь к " + Path.GetFileName(path));
+        if (!Admin) throw new InvalidOperationException("Закрой iZolate и запусти от имени администратора.");
+        if (Adapter()) throw new InvalidOperationException("Адаптер iZolate уже занят.");
+        foreach (var path in plan.Routes.Keys) if (!File.Exists(path)) throw new InvalidOperationException("Обнови путь к " + Path.GetFileName(path));
 
         if (plan.AutoChildren) plan.Children = Families.Resolve(plan, await Task.Run(Families.Scan));
         var live = new Switchboard(plan, Desktop.Scan(false).Select(r => r.Path).Where(path => !plan.Children.ContainsKey(path)));
@@ -63,12 +63,12 @@ static partial class Engine
         try
         {
             job = CreateJobObject(default, null); var info = new byte[144]; BitConverter.GetBytes(0x2000).CopyTo(info, 16);
-            if (job == IntPtr.Zero || !SetInformationJobObject(job, 9, info, info.Length)) throw new Exception("Не удалось настроить остановку ядра.");
+            if (job == IntPtr.Zero || !SetInformationJobObject(job, 9, info, info.Length)) throw new InvalidOperationException("Не удалось настроить остановку ядра.");
             await PrepareZap(plan.Nets.FirstOrDefault(x => x.Program != null && plan.Routes.Values.Any(l => l.Id == x.Id)));
             core = Spawn("sing-box.exe", "run", "-c", "stdin");
-            if (ZapActive) live.Gate!.Enable(core.Id); else if (ZapLost) throw new Exception("Zapret 2 завершился.");
+            if (ZapActive) live.Gate!.Enable(core.Id); else if (ZapLost) throw new InvalidOperationException("Zapret 2 завершился.");
             core.BeginOutputReadLine(); core.BeginErrorReadLine();
-            if (!AssignProcessToJobObject(job, core.Handle)) throw new Exception("Не удалось привязать ядро к приложению.");
+            if (!AssignProcessToJobObject(job, core.Handle)) throw new InvalidOperationException("Не удалось привязать ядро к приложению.");
             await core.StandardInput.WriteAsync(config); core.StandardInput.Close();
             for (int i = 0; i < 60 && Running; i++)
             {
@@ -84,7 +84,7 @@ static partial class Engine
                     if (locked.Length > 0) Guard("live", locked); return;
                 }
             }
-            throw new Exception("TUN не запустился. Проверь отсутствие другого VPN.");
+            throw new InvalidOperationException("TUN не запустился. Проверь отсутствие другого VPN.");
         }
         catch { Stop(plan); throw; }
     }

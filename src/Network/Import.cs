@@ -19,7 +19,7 @@ static partial class Profiles
         var configs = new HashSet<string>();
         foreach (var line in content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (line.StartsWith("#")) continue;
+            if (line.StartsWith('#')) continue;
             try
             {
                 var n = Parse(line, "", false).Single();
@@ -105,7 +105,7 @@ static partial class Profiles
             }
         }
         int idx=plan.Subscriptions.FindIndex(x=>x.Id==sub.Id);
-        var item=sub with {UpdatedAt=DateTime.Now.ToString("dd.MM HH:mm")};
+        var item=sub with {UpdatedAt=DateTime.Now.ToString("dd.MM HH:mm",System.Globalization.CultureInfo.InvariantCulture)};
         if(idx<0)plan.Subscriptions.Add(item);else plan.Subscriptions[idx]=item;
         return(added,changed,import?0:previous.Count-pairs.Count);
     }

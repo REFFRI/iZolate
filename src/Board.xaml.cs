@@ -41,60 +41,6 @@ public partial class Board : Window
     }
     bool Edit() => !busy && !Engine.Started;
     bool RouteEdit() => !busy && (!Engine.Started || Engine.Running);
-    public void Snapshot(bool night = false)
-    {
-        plan = new Plan { Dark = night }; Theme();
-        plan.Nets.AddRange(new[] { new Network("a", "Франкфурт", "Hysteria 2", ""), ZapProfile.Read("general (ALT3).bat") with { Id = "b" }, new Network("c", "Амстердам", "VLESS", "") });
-        string[] names = { "Discord", "Chrome", "Firefox", "Spotify", "Steam", "Telegram", "Explorer" };
-        string[] details = { "Общий канал", "Музыка и подкасты", "Новая вкладка", "Моя медиатека", "Библиотека", "Чаты", "Загрузки" };
-        string[] ids = { "a", "b", "", "c", "", "a", "" };
-        for (int i = 0; i < names.Length; i++) { var r = new AppRow(names[i] + ".exe", details[i], default, 2180 + i * 352); rows.Add(r); if (ids[i] != "") plan.Routes[r.Path] = new(ids[i], i == 0); }
-        rows.Add(new AppRow("Chrome.exe", "Фоновый процесс", default, 3122)); Render(); if (inputs.Count != 7) throw new Exception("grouping"); var g = (Grid)Content; Content = null; g.Margin = new Thickness(0); g.Background = B("#F4F6FA");
-        if (night) { demoTraffic=true; MeterLayout(); downRate.Text="↓  12,4 МБ/с"; upRate.Text="↑  1,8 МБ/с"; status.Text = "●  Включено"; status.Foreground = B("#008979"); start.Content = "Выключить"; measurements["a"].Text = "Hysteria 2  ·  38 мс"; measurements["c"].Text = "VLESS  ·  47 мс"; }
-        var root = new Border { Child = g, Background = B("#F4F6FA") };
-        root.Measure(new Size(1330, 820)); root.Arrange(new Rect(0, 0, 1330, 820)); root.UpdateLayout(); Draw(); root.UpdateLayout();
-        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(1330, 820, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(root); var png = new System.Windows.Media.Imaging.PngBitmapEncoder(); png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-        using var f = File.Create(night ? "dark.png" : "preview.png"); png.Save(f);
-        if (night)
-        {
-            var menu = inputs[0].box.ContextMenu;
-            menu.Measure(new Size(400, 350));
-            menu.Arrange(new Rect(menu.DesiredSize));
-            menu.UpdateLayout();
-            var menuBitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(menu.ActualWidth), (int)Math.Ceiling(menu.ActualHeight), 96, 96, PixelFormats.Pbgra32);
-            menuBitmap.Render(menu);
-            var image = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            image.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(menuBitmap));
-            using var file = File.Create("app-menu.png");
-            image.Save(file);
-
-        }
-        if(night)
-        {
-            plan.HiddenApps.Add("HiddenA.exe");plan.HiddenApps.Add("HiddenB.exe");
-            for(int i=1;i<=8;i++)plan.AppHistory["Closed"+i+".exe"]=new RecentApp("Closed"+i+".exe","Recent",1);
-            for(int i=0;i<9;i++)rows.Add(new AppRow("Background"+i+".exe","Фоновый процесс",default,1000+i));
-            for(int i=0;i<6;i++)plan.Nets.Add(new Network("extra"+i,"VPN "+i,"Hysteria 2",""));
-            Render();railWidth.Width=new GridLength(68);brand.Visibility=Visibility.Collapsed;
-            foreach(var button in rail){var panel=(StackPanel)button.Content;panel.Width=39;panel.Children[1].Visibility=Visibility.Collapsed;}
-            MeterLayout();status.Text="●  Включено";status.Foreground=B("#008979");start.Content="Выключить";
-            measurements["a"].Text="Hysteria 2  ·  38 мс";measurements["c"].Text="VLESS  ·  47 мс";
-            root.Measure(new Size(1060,685));root.Arrange(new Rect(0,0,1060,685));root.UpdateLayout();Draw();root.UpdateLayout();
-            CheckColumns();
-            var compact=new System.Windows.Media.Imaging.RenderTargetBitmap(1060,685,96,96,PixelFormats.Pbgra32);
-            compact.Render(root);var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(compact));
-            using(var target=File.Create("compact.png"))enc.Save(target);
-            plan.Nets.RemoveRange(3,6);rows.RemoveAll(r=>r.Path.StartsWith("Background"));plan.HiddenApps.Clear();plan.AppHistory.Clear();
-            RailLayout();root.Measure(new Size(1330,820));root.Arrange(new Rect(0,0,1330,820));root.UpdateLayout();
-            SnapshotRules(root);
-            SetMark(); Navigate(2); root.UpdateLayout();
-            status.Text="●  Включено";status.Foreground=B("#008979");start.Content="Выключить";root.UpdateLayout();
-            var promo=new System.Windows.Media.Imaging.RenderTargetBitmap(1330,820,96,96,PixelFormats.Pbgra32);
-            promo.Render(root);var promoPng=new System.Windows.Media.Imaging.PngBitmapEncoder();promoPng.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(promo));
-            using(var target=File.Create("vpn.png"))promoPng.Save(target);
-        }
-    }
     public Board(bool sample = false)
     {
         Width=Math.Min(Width,SystemParameters.WorkArea.Width);
@@ -133,12 +79,17 @@ public partial class Board : Window
             foreach (var oldKey in plan.AppHistory.Values.OrderByDescending(v => v.SeenUnix).Skip(120).Select(v => v.Path).ToList())
                 plan.AppHistory.Remove(oldKey);
         }
-        if (addedNew) { try { plan.Save(); } catch { } }
+        if (addedNew)
+        {
+            try { plan.Save(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+            { Health.Settings="История приложений не сохранилась. Проверь доступ к папке настроек."; }
+        }
     }
     static string FormatHistorySubtitle(RecentApp item)
     {
         var local = DateTimeOffset.FromUnixTimeSeconds(item.SeenUnix).ToLocalTime();
-        string when = local.Date == DateTime.Now.Date ? "сегодня в " + local.ToString("HH:mm") : local.ToString("dd.MM HH:mm");
+        string when = local.Date == DateTime.Now.Date ? "сегодня в " + local.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture) : local.ToString("dd.MM HH:mm",System.Globalization.CultureInfo.InvariantCulture);
         return string.IsNullOrWhiteSpace(item.Title) ? "В истории · " + when : $"В истории ({when}) · {item.Title}";
     }
     void Reload()
@@ -451,12 +402,13 @@ public partial class Board : Window
         if (busy) return;
         var report = Engine.Inspect();
         var title = report.Clear ? "Проверка сети" : "Возможен конфликт";
-        string info = report.Summary + FamilyReport() + "\n\nЛокально проверены службы, процессы, сетевые адаптеры, VPN Windows и системный прокси.";
+        string info = report.Summary + "\n" + Health.Summary(plan) + FamilyReport() + "\n\nЛокально проверены службы, процессы, сетевые адаптеры, VPN Windows и системный прокси.";
         var live = Engine.Live;
         if (live?.Gate is not ZapGate gate || Engine.ActiveZapId is not string id)
         {
             var dlg = Dialog(title, out var box);
             box.Children.Add(Note(info));
+            FilterCheck(box);
             ConnectionDetails(box,live);
             if (Edit())
             {
@@ -490,6 +442,7 @@ public partial class Board : Window
         }
         var w = Dialog(title, out var body);
         body.Children.Add(Note(info));
+        FilterCheck(body);
         ConnectionDetails(body,live);
         var counters = Note(gate.Summary()); body.Children.Add(counters);
         var result = Note("По кнопке ниже iZolate отправит HTTPS-запрос на www.youtube.com через активный профиль Запрета. Проверка не запускает видео и тоже учитывается в счётчиках.");
@@ -538,11 +491,13 @@ public partial class Board : Window
         try { await Engine.Start(plan); await Trial(); } catch (Exception ex) { Error(ex); } finally { busy = false; Render(); }
     }
 }
-class Entry
+sealed class Entry
 {
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Length==2 && args[0]=="--install-signed" && int.TryParse(args[1],out var parent))
+            return UpdateSwap.Install(parent);
         if (args.Contains("--check-network"))
         {
             var report = Preflight.Inspect(); Console.WriteLine(report.Summary); return report.Clear ? 0 : 2;

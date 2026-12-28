@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using J = System.Text.Json.Nodes.JsonObject;
 
-record SiteRule(int Mode, string[] Domains, bool Tcp)
+sealed record SiteRule(int Mode, string[] Domains, bool Tcp)
 {
     public static bool Browser(string path) => Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|firefox|opera|opera_gx|browser|brave|vivaldi|thorium|chromium|waterfox|librewolf|zen|floorp|yandex|edge|arc|iron|sidekick|avastbrowser|duckduckgo|comet|supermium|palemoon|maxthon)\.exe$", RegexOptions.IgnoreCase);
     public static string[] Parse(string input)

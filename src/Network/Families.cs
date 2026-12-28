@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-record ProcInfo(int Id, int Parent, long Started, string File);
+sealed record ProcInfo(int Id, int Parent, long Started, string File);
 static class Families
 {
     static readonly StringComparer Eq = StringComparer.OrdinalIgnoreCase;
@@ -208,10 +208,21 @@ sealed partial class FamilyFiles : IDisposable
     }
     public void Dispose()
     {
+        static void RemoveTemporary(string file)
+        {
+            try {File.Delete(file);}
+            catch(Exception e) when (e is IOException or UnauthorizedAccessException)
+            {Health.Settings="Не удалось убрать часть временных файлов правил.";}
+        }
         foreach(var entry in entries.Values)
         {
-            try {File.Delete(entry.File);File.Delete(entry.File+".tmp");}catch(IOException){}catch(UnauthorizedAccessException){}
+            RemoveTemporary(entry.File);
+            RemoveTemporary(entry.File+".tmp");
         }
-        try{File.Delete(PolicyPath);File.Delete(PolicyPath+".tmp");if(Directory.Exists(folder))Directory.Delete(folder);}catch(IOException){}catch(UnauthorizedAccessException){}
+        RemoveTemporary(PolicyPath);
+        RemoveTemporary(PolicyPath+".tmp");
+        try { if(Directory.Exists(folder))Directory.Delete(folder); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException)
+        {Health.Settings="Часть временных файлов ещё занята.";}
     }
 }

@@ -155,7 +155,7 @@ public partial class Board
             w.Close(); Save();
         }, true); save.Margin = new Thickness(0, 15, 0, 0); box.Children.Add(save); w.ShowDialog();
     }
-    FrameworkElement Badge(Network n, string color, bool editable=true)
+    Border Badge(Network n, string color, bool editable=true)
     {
         var holder = new Border { Background = new SolidColorBrush(B(color).Color) { Opacity = .105 }, CornerRadius = new CornerRadius(10), Width = 40, Height = 40, Margin = new Thickness(0, 0, 12, 0) };
         if (n.Id != "" && n.Program == null)

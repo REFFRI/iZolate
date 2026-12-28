@@ -104,7 +104,7 @@ sealed class Preflight
           x=>x.Proxy(true,false),x=>x.Proxy(false,true),x=>x.ProcessName("winws",22,0,0),x=>x.ProcessName("WINWS2",55,0,23),
           x=>x.ProcessName("sing-box",44,42,0),x=>x.Adapter("vpn","Wintun",NetworkInterfaceType.Ethernet,true,false),
           x=>x.Adapter("iZolate","Wintun",NetworkInterfaceType.Ethernet,true,false)};
-        foreach (var f in conflicts) { r = new(); f(r); if (r.Clear) throw new Exception("Preflight missed a conflict"); }
+        foreach (var f in conflicts) { r = new(); f(r); if (r.Clear) throw new InvalidOperationException("Preflight missed a conflict"); }
     }
 }
 static partial class Engine

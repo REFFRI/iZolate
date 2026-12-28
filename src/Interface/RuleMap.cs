@@ -14,7 +14,7 @@ using Path=System.IO.Path;
 public partial class Board
 {
     static readonly Network Provider = new("", "Провайдер","Напрямую","");
-    static Brush Wash(string color,double opacity)=>new SolidColorBrush(B(color).Color){Opacity=opacity};
+    static SolidColorBrush Wash(string color,double opacity)=>new SolidColorBrush(B(color).Color){Opacity=opacity};
     static TextBlock Glyph(string symbol,string color,double size)
     {
         var g=T(symbol,size,color);
@@ -26,7 +26,7 @@ public partial class Board
         ((Border)icon).Background=Brushes.Transparent;
         return icon;
     }
-    static FrameworkElement DocumentGlyph()
+    static Grid DocumentGlyph()
     {
         var g=new Grid{Width=35,Height=36};g.Children.Add(Glyph("\uE8A5","#8951CE",31));
         var b=new Border{Background=B("#8951CE"),CornerRadius=new CornerRadius(7),Width=15,Height=15,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom};

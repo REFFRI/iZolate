@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup>
-  <Version>2.3.7</Version><NuGetAudit>false</NuGetAudit><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+  <Version>2.3.8</Version><NuGetAudit>true</NuGetAudit><NuGetAuditMode>all</NuGetAuditMode>
+  <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
   <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><PlatformTarget>x64</PlatformTarget>
   <AssemblyName>iZolate</AssemblyName><Nullable>enable</Nullable><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>mark.ico</ApplicationIcon>
  </PropertyGroup>
  <ItemGroup>
+  <EmbeddedResource Include="ReleaseKey.txt" LogicalName="ReleaseKey.txt" />
   <Resource Include="Flags/*.png"/>
   <EmbeddedResource Include="Flowseal.json" LogicalName="Flowseal.json" />
   <EmbeddedResource Include="CoreHashes.json" LogicalName="CoreHashes.json" />

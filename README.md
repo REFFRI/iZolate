@@ -2,16 +2,20 @@
 
 Перетащите провод от сети к приложению, чтобы выбрать VPN или прямое подключение. Остальные программы продолжат работать через свои сети.
 
-**[Скачать для Windows x64](https://github.com/REFFRI/iZolate/releases/download/v2.3.7/iZolate-win-x64-2.3.7.zip)** · [Страница проекта](https://usecommunity.world/izolate/) · [Все версии](https://github.com/REFFRI/iZolate/releases)
+**[Скачать 2.3.8 для Windows x64](https://github.com/REFFRI/iZolate/releases/download/v2.3.8/iZolate-win-x64-2.3.8.zip)** · [Страница проекта](https://usecommunity.world/izolate/) · [Все версии](https://github.com/REFFRI/iZolate/releases)
 
 ![Переключение Discord между VPN во Франкфурте, провайдером и VPN в Амстердаме](docs/routes.gif)
 
 *В демонстрации меняется только маршрут Discord. Chrome остаётся подключён к Франкфурту.* [Открыть скриншот](docs/iZolate.png)
 
+## Что нового в 2.3.8
+
+В новой сборке есть проверка подписи обновления, замена всей папки приложения с резервной копией и сверка количества фильтров Windows. [Подробности](docs/Guide.md). [Контрольная сумма SHA-256](https://github.com/REFFRI/iZolate/releases/download/v2.3.8/SHA256.txt).
+
 ## Первый запуск
 
-1. Скачайте **iZolate-win-x64-2.3.7.zip** из раздела Releases. Распакуйте архив целиком.
-2. Если запущена предыдущая версия, закройте её через значок в трее. Запустите **iZolate.exe** рядом с папкой **App** и подтвердите запрос прав администратора. В архив уже входит .NET 10. У сборки нет цифровой подписи.
+1. Скачайте **iZolate-win-x64-2.3.8.zip** из раздела Releases. Распакуйте архив целиком.
+2. Если запущена предыдущая версия, закройте её через значок в трее. Запустите **iZolate.exe** рядом с папкой **App** и подтвердите запрос прав администратора. В архив уже входит .NET 10. Манифест обновлений подписан. У EXE нет подписи Windows Authenticode.
 3. Нажмите **＋ Сеть** и добавьте VPN по ссылке или из подписки. Поддерживаются Hysteria, Hysteria 2, VLESS, Trojan и SOCKS.
 4. Перетащите сеть на карточку приложения и включите туннель. Для проверки откройте «Диагностику» и обновите список активных соединений.
 
@@ -39,9 +43,17 @@
 
 Для Windows x64 нужны .NET 10 SDK, Visual Studio 2022 с инструментами C++ и Windows SDK. Запустите **Build.cmd** из x64 Native Tools Command Prompt. Скрипт распакует флаги, соберёт WPF-приложение и программу запуска в папку **portable**.
 
-Перед первым запуском скопируйте из папки **App** соответствующего релиза в **portable/App** папку **Flowseal**, файлы **Guard.exe**, **Probe.exe**, **sing-box.exe**, **libcronet.dll** и **LICENSE**. Эталонные суммы четырёх бинарных компонентов находятся в [CoreHashes.json](src/CoreHashes.json). При собственной сборке компонентов проверьте их, обновите суммы и повторите сборку интерфейса.
+Соберите [Guard](src/Native/Build-Guard.cmd) в той же среде и запустите [core/Build-Core.ps1](core/Build-Core.ps1) в PowerShell 7.4+ с Go 1.26.12. Скрипт проверит архив и применит версии зависимостей из dependencies.mod и dependencies.sum. [Лицензия sing-box](core/LICENSE-sing-box).
 
-Исходники вспомогательных программ находятся в [Guard.cpp](src/Native/Guard.cpp) и [Probe.cpp](src/Native/Probe.cpp). Для сборки изменённого [sing-box 1.14.11](https://github.com/SagerNet/sing-box/tree/v1.14.11) запустите [core/Build-Core.ps1](core/Build-Core.ps1) с Go 1.26.12. Скрипт проверит архив, подставит изменённые Go-файлы из списка [files.json](core/files.json) и выведет путь к собранному ядру. [Лицензия sing-box](core/LICENSE-sing-box).
+Запустите из корня проекта в PowerShell, указав путь к собранному sing-box.exe. В качестве источника неизменённых компонентов потребуется официальный ZIP 2.3.7.
+
+~~~powershell
+./tools/Prepare-Portable.ps1 -BaseZip ./iZolate-win-x64-2.3.7.zip -CoreExe ./core/build-.../sing-box.exe -GuardExe ./src/Native/bin/Guard.exe
+~~~
+
+Скрипт копирует из ZIP только Flowseal, Probe.exe, libcronet.dll и LICENSE. Затем он проверяет контрольные суммы и добавляет исходники ядра. При отличиях локальной сборки сначала проверьте происхождение компонентов и версии инструментов. Контрольные суммы находятся в [CoreHashes.json](src/CoreHashes.json). После их изменения пересоберите интерфейс.
+
+Манифест для обновлений подписывается отдельно командой **tools/Sign-Release.ps1 -Manifest путь-к-manifest.json** в Windows PowerShell 7.4+. Ключ выпуска защищён DPAPI текущего пользователя и хранится вне исходников. В проект включён только открытый ключ. Для обычной сборки доступ к ключу выпуска не нужен.
 
 Из папки **portable/App** можно запустить тесты в PowerShell.
 

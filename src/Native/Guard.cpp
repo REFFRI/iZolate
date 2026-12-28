@@ -10,8 +10,10 @@
 static GUID layer={0x32532037,0x9106,0x423e,{0xba,0x88,0x04,0xbd,0x92,0x9a,0x11,0xf5}};
 static GUID owner={0x2cb9426d,0xc9ac,0x4967,{0xa5,0xa0,0x22,0xc9,0x18,0x22,0x57,0xaf}};
 #define CHECK(x) do {DWORD e=(x);if(e) {fwprintf(stderr,L"WFP %08lx (line %d)",e,__LINE__);return 1;}}while(0)
+#include "Status.h"
 int wmain(int argc,wchar_t**argv){
  if(argc<2)return 2;
+ if(argc==2 && !wcscmp(argv[1],L"status"))return reportStatus();
  bool live=!wcscmp(argv[1],L"live");
  bool offline=!wcscmp(argv[1],L"offline");
  if(offline){layer.Data1=0x5c147f09;owner.Data1=0x623d7081;}

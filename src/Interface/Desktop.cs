@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Interop;
-record AppRow(string Path, string Title, IntPtr Handle, int Pid, string? Owner=null);
+sealed record AppRow(string Path, string Title, IntPtr Handle, int Pid, string? Owner=null);
 static class Desktop
 {
     delegate bool Callback(IntPtr h, IntPtr arg);
@@ -32,7 +32,8 @@ static class Desktop
         {
             if (!IsWindowVisible(h) || DwmGetWindowAttribute(h, 14, out var hidden, 4) == 0 && hidden != 0) return true;
             var t = new StringBuilder(512); if (GetWindowText(h, t, 512) == 0) return true;
-            GetWindowThreadProcessId(h, out var id); var path = PathOf(id);
+            if (GetWindowThreadProcessId(h, out var id) == 0 || id == 0) return true;
+            var path = PathOf(id);
             if (id != Environment.ProcessId && path != "" && t.ToString() != "Program Manager") list.Add(new(path, t.ToString(), h, id));
             return true;
         }, default);

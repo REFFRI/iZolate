@@ -12,11 +12,11 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using J = System.Text.Json.Nodes.JsonObject;
 
-record Network(string Id, string Title, string Kind, string Config, ZapProfile? Program = null, string? SubId = null);
-record SubscriptionItem(string Id, string Url, string Title, string UpdatedAt = "");
-record RecentApp(string Path, string Title, long SeenUnix);
-record Link(string Id, bool Locked);
-class Plan
+sealed record Network(string Id, string Title, string Kind, string Config, ZapProfile? Program = null, string? SubId = null);
+sealed record SubscriptionItem(string Id, string Url, string Title, string UpdatedAt = "");
+sealed record RecentApp(string Path, string Title, long SeenUnix);
+sealed record Link(string Id, bool Locked);
+sealed class Plan
 {
     public bool AutoUpdate { get; set; } = true;
     public int UpdateSettingsVersion { get; set; }
@@ -41,19 +41,20 @@ class Plan
     public bool Animate { get; set; } = true;
     public List<Network> Nets { get; set; } = new();
     public Dictionary<string, Link> Routes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iZolate-2.3.7");
+    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iZolate-" + Updater.CurrentVersion);
     static string FileName => Path.Combine(Folder, "plan.dat");
-    public static Plan Load() => ReadSnapshot(true);
-    internal static Plan ReadSnapshot(bool persistImport)
+    static Plan ReadProtected(string path)
     {
-        var v236 = Path.Combine(Path.GetDirectoryName(Folder)!, "iZolate-2.3.6", "plan.dat");
-        var latest = Path.Combine(Path.GetDirectoryName(Folder)!, "iZolate-2.3.5", "plan.dat");
-        var recent = Path.Combine(Path.GetDirectoryName(Folder)!, "iZolate-2.3.4", "plan.dat");
-        var previous = Path.Combine(Path.GetDirectoryName(Folder)!, "iZolate-2.3", "plan.dat");
-        var old = Path.Combine(Path.GetDirectoryName(Folder)!, "iZolate", "plan.dat");
-        var source = File.Exists(FileName) ? FileName : File.Exists(v236) ? v236 : File.Exists(latest) ? latest : File.Exists(recent) ? recent : File.Exists(previous) ? previous : File.Exists(old) ? old : Path.Combine(Path.GetDirectoryName(Folder)!, "iZolato", "plan.dat");
-        if (!File.Exists(source)) return new();
-        var p = JsonSerializer.Deserialize<Plan>(Vault.Transform(File.ReadAllBytes(source), false))!;
+        byte[] plain = Vault.Transform(File.ReadAllBytes(path),false);
+        try {return JsonSerializer.Deserialize<Plan>(plain) ?? throw new JsonException("Пустые настройки.");}
+        finally {CryptographicOperations.ZeroMemory(plain);}
+    }
+    public static Plan Load() => ReadSnapshot(Path.GetDirectoryName(Folder)!);
+    internal static Plan ReadSnapshot(string home)
+    {
+        var source = SelectProfile(home);
+        if (source == null) return new();
+        var p = ReadProtected(source);
         p.Pool ??= new();
         p.Automatic = new(p.Automatic ?? new(), StringComparer.OrdinalIgnoreCase);
         if (p.UpdateSettingsVersion==0) p.AutoUpdate=true;
@@ -75,9 +76,25 @@ class Plan
                 if (!ZapProfile.Names.Contains(name)) name = "general.bat";
                 p.Nets[i] = ZapProfile.Read(name) with { Id = n.Id };
             }
-            else if (n.Kind.StartsWith("Zapret")) p.Nets[i] = n with { Kind = "SOCKS · внешний", Title = "Локальный SOCKS" };
+            else if (n.Kind.StartsWith("Zapret",StringComparison.Ordinal)) p.Nets[i] = n with { Kind = "SOCKS · внешний", Title = "Локальный SOCKS" };
         }
-        if (source == recent && File.Exists(previous))
+        if (Path.GetFileName(Path.GetDirectoryName(source)) == "iZolate-2.3.4")
+            Migrate234(p,Path.Combine(home,"iZolate-2.3","plan.dat"));
+        var current = Path.Combine(home,"iZolate-"+Updater.CurrentVersion,"plan.dat");
+        if (!string.Equals(source,current,StringComparison.OrdinalIgnoreCase)) p.SaveTo(current);
+        return p;
+    }
+    internal static string? SelectProfile(string home)
+    {
+        string[] names = {"iZolate-"+Updater.CurrentVersion,"iZolate-2.3.7","iZolate-2.3.6","iZolate-2.3.5",
+            "iZolate-2.3.4","iZolate-2.3","iZolate","iZolato"};
+        return names.Select(name=>Path.Combine(home,name,"plan.dat")).FirstOrDefault(File.Exists);
+    }
+
+    // Only the original 2.3.4 migration is eligible. Later explicit routes always win.
+    static void Migrate234(Plan p,string previous)
+    {
+        if (File.Exists(previous))
         {
             string listen = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Listen.exe");
             if (File.Exists(listen) && p.Separate.Contains(listen) && p.AutoChildren && !p.Offline.Contains(listen) &&
@@ -85,29 +102,31 @@ class Plan
             {
                 try
                 {
-                    var before = JsonSerializer.Deserialize<Plan>(Vault.Transform(File.ReadAllBytes(previous),false));
+                    var before = ReadProtected(previous);
                     var saved = before?.Routes.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Key,listen)).Value;
                     if (saved is { Locked:false } && p.Nets.Any(n=>n.Id==saved.Id && n.Kind=="Hysteria 2"))
                     {
                         p.Routes[listen]=saved;
                         p.Separate.Remove(listen);
                         p.HiddenApps.Remove(listen);
+                        Health.Settings="При переносе из 2.3.4 восстановлено старое правило Listen.";
                     }
                 }
-                catch(Exception e) when (e is IOException or CryptographicException or JsonException or UnauthorizedAccessException) { }
+                catch(Exception e) when (e is IOException or CryptographicException or JsonException or UnauthorizedAccessException) { Health.Settings="Не удалось прочитать старое правило Listen."; }
             }
         }
-        if (persistImport && source != FileName) p.Save();
-        return p;
     }
-    public void Save()
+    public void Save() => SaveTo(FileName);
+    internal void SaveTo(string file)
     {
         UpdateSettingsVersion=1;
-        Directory.CreateDirectory(Folder);
-        var tmp = FileName + ".tmp";
-        File.WriteAllBytes(tmp, Vault.Transform(JsonSerializer.SerializeToUtf8Bytes(this), true));
-        if (File.Exists(FileName)) File.Replace(tmp, FileName, FileName + ".bak");
-        else File.Move(tmp, FileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var tmp = file + ".tmp";
+        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(this);
+        try { File.WriteAllBytes(tmp, Vault.Transform(plain, true)); }
+        finally { CryptographicOperations.ZeroMemory(plain); }
+        if (File.Exists(file)) File.Replace(tmp, file, file + ".bak");
+        else File.Move(tmp, file);
     }
     public string[] Locked => Routes.Where(x => x.Value.Locked).Select(x => x.Key).ToArray();
     public string Make(ZapGate? gate = null)
@@ -161,7 +180,7 @@ static partial class Profiles
         var result = new List<Network>();
         foreach (var line in lines)
         {
-            if (line.StartsWith("#")) continue;
+            if (line.StartsWith('#')) continue;
             if (!Uri.TryCreate(line, UriKind.Absolute, out var u) || u.Host == "") throw new FormatException("Неверная ссылка профиля.");
             var q = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var x in u.Query.TrimStart('?').Split('&')) { var pair = x.Split('=', 2); if (pair.Length == 2) q[Dec(pair[0])] = Dec(pair[1]); }
@@ -180,7 +199,7 @@ static partial class Profiles
                     if (Get("obfs") != "") { if (Get("obfs") != "salamander") throw new FormatException("Только Salamander."); o["obfs"] = new J { ["type"] = "salamander", ["password"] = Need(Get("obfs-password")) }; }
                     break;
                 case "hysteria":
-                    o["auth_str"] = Need(Get("auth", pass)); o["up_mbps"] = int.Parse(Get("upmbps", "10")); o["down_mbps"] = int.Parse(Get("downmbps", "50"));
+                    o["auth_str"] = Need(Get("auth", pass)); o["up_mbps"] = int.Parse(Get("upmbps", "10"),System.Globalization.CultureInfo.InvariantCulture); o["down_mbps"] = int.Parse(Get("downmbps", "50"),System.Globalization.CultureInfo.InvariantCulture);
                     if (Get("obfs") != "") o["obfs"] = Get("obfs"); break;
                 case "socks":
                     if (u.Port <= 0) throw new FormatException("Укажи порт SOCKS.");

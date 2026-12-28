@@ -12,7 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-record ZapBenchResult(string Preset, bool YoutubeWeb, bool YoutubeMedia, bool Discord, int AvgMs, string Error = "")
+sealed record ZapBenchResult(string Preset, bool YoutubeWeb, bool YoutubeMedia, bool Discord, int AvgMs, string Error = "")
 {
     public int Score => (YoutubeWeb ? 1 : 0) + (YoutubeMedia ? 1 : 0) + (Discord ? 1 : 0);
     public string Detail => Error != "" ? Error :
@@ -123,7 +123,9 @@ static class ZapBench
             gate.Disable();
             if (proc != null)
             {
-                try { if (!proc.HasExited) proc.Kill(); proc.WaitForExit(1500); } catch { }
+                try { if (!proc.HasExited) proc.Kill(); proc.WaitForExit(1500); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {Health.Settings="Не удалось подтвердить остановку тестового процесса.";}
                 proc.Dispose();
             }
             if (job != default) CloseHandle(job);

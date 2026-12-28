@@ -313,6 +313,8 @@ sealed class ZapGate : IDisposable
                 await local.SendAsync(b.AsMemory(0, len + header.Length), peer, ct);
             }
         }
-        catch (Exception) { }
+        catch (OperationCanceledException) when(ct.IsCancellationRequested) { return; }
+        catch (ObjectDisposedException) { return; }
+        catch (SocketException e) { System.Diagnostics.Debug.WriteLine($"UDP receive stopped ({e.SocketErrorCode})"); }
     }
 }
